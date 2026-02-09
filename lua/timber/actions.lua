@@ -526,6 +526,10 @@ local function build_capture_log_statements(log_template, lang, position, select
     end
   end
 
+  if vim.tbl_isempty(to_insert) then
+    return { build_capture_log_statements_non_treesitter(log_template, position, selection_range) }
+  end
+
   return to_insert
 end
 
@@ -671,17 +675,15 @@ function M.__insert_log(motion_type)
     end
   end
 
-  if #to_insert > 0 then
-    local imported_inserted = insert_auto_import(auto_imports)
-    -- Adjust the row to account for the auto import lines
-    for _, statement in ipairs(to_insert) do
-      statement.row = statement.row + imported_inserted
-    end
-
-    local after_inserted_statements, insert_cursor_pos = insert_log_statements(to_insert)
-    after_insert_log_statements(after_inserted_statements, insert_cursor_pos, original_cursor_position)
-    emit_new_log_events(after_inserted_statements)
+  local imported_inserted = insert_auto_import(auto_imports)
+  -- Adjust the row to account for the auto import lines
+  for _, statement in ipairs(to_insert) do
+    statement.row = statement.row + imported_inserted
   end
+
+  local after_inserted_statements, insert_cursor_pos = insert_log_statements(to_insert)
+  after_insert_log_statements(after_inserted_statements, insert_cursor_pos, original_cursor_position)
+  emit_new_log_events(after_inserted_statements)
 
   -- Prepare for dot repeat. We only preserve the opts
   make_dot_repeatable("__insert_log")
